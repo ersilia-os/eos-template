@@ -1,12 +1,10 @@
 # Ersilia Model Hub — Model Developer Guide
 
-This is the developer guide for a model built from the [`eos-template`](https://github.com/ersilia-os/eos-template) scaffold. It complements `README.md`, which is the user-facing onboarding doc and is **automatically overwritten** when the model is incorporated into the Hub — durable agent rules live here, not in `README.md`.
-
 Background reading: [Ersilia model contribution docs](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/model-contribution/) and the [model template page](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/model-contribution/model-template).
 
 ## Working with the user
 
-- **Ask, don't assume.** For any non-trivial decision — which approach to take, what to name something, whether to add a dependency, how to handle an ambiguous case — use `AskUserQuestion` BEFORE editing.
+- **Ask, don't assume.** For any non-trivial decision — which approach to take, what to name something, whether to add a dependency, how to handle an ambiguous case — ask the user before editing.
 - **Plans are mandatory.** Anything beyond a one-line fix or pure read-only investigation must go through plan mode. If invoked outside plan mode for non-trivial work, propose a plan and stop until the user confirms.
 - **Surface uncertainty.** When you have multiple reasonable options or are unsure about intent, name them and ask. Don't pick silently.
 
@@ -86,4 +84,4 @@ The workflows in `.github/workflows/` are thin wrappers around reusable workflow
 
 ## Ersilia ecosystem
 
-Be aware of the rest of the org at [github.com/ersilia-os](https://github.com/ersilia-os) — in particular [`ersilia`](https://github.com/ersilia-os/ersilia), [`ersilia-pack`](https://github.com/ersilia-os/ersilia-pack), [`ersilia-pack-utils`](https://github.com/ersilia-os/ersilia-pack-utils), and [`eosvc`](https://github.com/ersilia-os/eosvc). Skills in [`ersilia-skills`](https://github.com/ersilia-os/ersilia-skills) are updated independently — check it before writing the same logic from scratch.
+Be aware of the rest of the org at [github.com/ersilia-os](https://github.com/ersilia-os) — in particular [`ersilia`](https://github.com/ersilia-os/ersilia), [`ersilia-pack`](https://github.com/ersilia-os/ersilia-pack), [`ersilia-pack-utils`](https://github.com/ersilia-os/ersilia-pack-utils), and [`eosvc`](https://github.com/ersilia-os/eosvc). For incorporation work, use the `model-incorporation-*` skills and `ersilia-model-test`. Skills in [`ersilia-skills`](https://github.com/ersilia-os/ersilia-skills) are updated independently — check it before writing the same logic from scratch. When using a skill teaches you something it should know (an error, a missing case, a user correction), suggest a concrete improvement and offer to open a PR on ersilia-skills.
