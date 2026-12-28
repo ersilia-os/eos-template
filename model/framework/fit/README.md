@@ -1,10 +1,13 @@
 # Fit folder
 
-This folder is only required for models with source `Internal` or `Replicated`. It should contain the data and code used to train the model, and results of model performance.
+Every model keeps a training-data record in `training_data/`, even a model without a training step. Models with source `Internal` or `Replicated` also keep here the data and code used to train the model, and the results of model performance.
 
-Once this folder holds training code or data, the whole folder is stored in S3 with [eosvc](https://github.com/ersilia-os/eosvc), not in git: add `"fit": "public"` to `access.json`, add `model/framework/fit/*` to `.gitignore`, and run `eosvc upload --path fit`. A model without a training step keeps this skeleton in git. See [Checkpoints and storage](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/model-contribution/model-template#checkpoints-and-storage).
+This folder is stored in S3 with [eosvc](https://github.com/ersilia-os/eosvc), not in git: add `"fit": "public"` to `access.json`, add `model/framework/fit/*` to `.gitignore`, and run `eosvc upload --path fit/training_data` (same for `fit/src` and `fit/data` if there is training code). See [Checkpoints and storage](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/model-contribution/model-template#checkpoints-and-storage).
 
 Please adhere to the following structure:
+
+## `training_data` folder
+The record of the data the model was trained on: what it is and under which licence, or why there is none. The [`/model-incorporation-code`](https://github.com/ersilia-os/ersilia-skills/tree/main/skills/model-incorporation-code) skill builds, checks and uploads it. See [Training data](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/model-contribution/model-template#training-data).
 
 ## `data` folder
 This folder should contain the original data. If data processing is applied, please save a new file and do not modify the original. 
@@ -21,4 +24,4 @@ Model performance information collected in `.json`, `.csv` and figures.
 # Exceptions
 In case of proprietary data, please include the relevant details about model training in the description of the model (method used, model performance during crossvalidation)
 
-For models belonging to the `External` subtype, or where data is proprietary, this folder should be removed before pushing the first commit.
+Models with source `External` only need the `training_data` record. Proprietary data that is not already public, and confidential data from a partner, go to the private bucket (`"fit": "private"`).
