@@ -26,7 +26,7 @@ Mandatory. Receives three arguments from Ersilia: `$1` framework dir, `$2` input
 - Keep the `if __name__ == "__main__":` block that reads `input_file = sys.argv[1]`, `output_file = sys.argv[2]` and calls `run_tool(load_tool(), input_file, output_file)`. `run.sh`, `ersilia test` and CI execute `main.py` as a script. No other CLI flags, and no work at module level outside the functions and constants.
 - Warm serving only applies when `run.sh` is the default single line `python $1/code/main.py $2 $3`. Any other `run.sh` keeps running once per batch.
 - Use `from ersilia_pack_utils.core import read_smiles, write_out` (already pinned in `install.yml`) — do not hand-roll csv parsing. `read_smiles` returns `(header, smiles_list)` and transparently handles `.csv` and `.bin` inputs.
-- Write outputs with `write_out(results, header, output_file, dtype)`. Allowed dtypes: `np.float32` or `np.int32`. NaNs and inf are clipped automatically.
+- Write outputs with `write_out(results, header, output_file, dtype)`. Allowed dtypes: `np.float32` or `np.int32`. Only `.bin` output with `np.float32` is clipped (inf to the float32 limits); NaN stays NaN, and `.csv` values are written as they are.
 - Column headers must exactly match `model/framework/columns/run_columns.csv`. Conventions: `feat_000`, `feat_001`, … for featurizers; `smi_00`, `smi_01`, … for generators; descriptive `snake_case` for scalar predictors.
 - Resolve checkpoint paths from `os.path.dirname(__file__)` — do not hardcode absolute paths.
 
@@ -39,7 +39,7 @@ Mandatory. Receives three arguments from Ersilia: `$1` framework dir, `$2` input
 ## `metadata.yml`
 
 - Most fields are enumerations matched against fixed lists. Exact casing and spelling matter or the metadata check fails. Check the [model template docs](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/model-contribution/model-template) for valid values before guessing.
-- Multi-value fields (`Task`, `Subtask`, `Input`, `Output`, `Tag`, `Biomedical Area`, `Target Organism`) stay as YAML lists.
+- Multi-value fields (`Input`, `Output`, `Tag`, `Biomedical Area`, `Target Organism`) stay as YAML lists; `Task` and `Subtask` take one value each.
 - `Status` starts as `In progress`. CI flips it later.
 
 ## Examples and columns
@@ -53,8 +53,8 @@ Full rule: [Checkpoints and storage](https://ersilia.gitbook.io/ersilia-book/ers
 
 - Weights the model loads at inference live in `model/checkpoints/`, never in `model/framework/code/`. The model must not download weights at run time (Hugging Face, Google Drive, Zenodo…): download once, place them in `model/checkpoints/`, load from there.
 - `model/checkpoints/` is committed to git if every file is under 100 MiB (104,857,600 bytes, GitHub's limit). Check with `find model/checkpoints -type f -size +104857599c`; any output means the whole folder goes to `eosvc`.
-- `model/framework/fit/` goes to [`eosvc`](https://github.com/ersilia-os/eosvc) as soon as it holds training code or data, whatever its size. A model without a training step keeps the template skeleton (`README.md` and the `.gitkeep` folders) in git and does not list `fit` in `access.json` or `.gitignore`.
-- To store a folder with `eosvc`: list it in `access.json` (e.g. `{"checkpoints": "public", "fit": "public"}`), add it under a `#eosvc managed` block in `.gitignore` (`model/checkpoints/*`, `model/framework/fit/*`), and run `eosvc upload --path checkpoints` / `--path fit`. Never `--path .`, which uploads both folders. Leaving a folder out of `access.json` does not protect it: eosvc treats a missing key as public, and CI runs `eosvc download --path .` whenever `access.json` exists.
+- `model/framework/fit/` always goes to [`eosvc`](https://github.com/ersilia-os/eosvc), whatever its size. Every model, even one without a training step, has a training-data record in `model/framework/fit/training_data/`, so always list `fit` in `access.json` and `.gitignore`. The `/model-incorporation-code` skill builds, checks and uploads the record.
+- To store a folder with `eosvc`: list it in `access.json` (e.g. `{"checkpoints": "public", "fit": "public"}`), add it under a `#eosvc managed` block in `.gitignore` (`model/checkpoints/*`, `model/framework/fit/*`), and run `eosvc upload --path checkpoints` / `--path fit/training_data` (same for `fit/src` and `fit/data` if there is training code). List `checkpoints` only if it goes to `eosvc`. Never `--path .`, which uploads both folders. Leaving a folder out of `access.json` does not protect it: eosvc treats a missing key as public, and CI runs `eosvc download --path .` whenever `access.json` exists.
 - No Git LFS: no `.gitattributes` LFS rules, no `mock.csv`/`mock.txt`.
 - Never keep a folder in both git and S3: when `access.json` exists, CI downloads the S3 copy over the git one. If a folder was committed before moving it to eosvc, untrack it with `git rm -r --cached model/checkpoints` (or `model/framework/fit`).
 - `access.json` controls public vs. private — public by default. Only change on explicit user request.
