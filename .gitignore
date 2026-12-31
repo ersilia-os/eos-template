@@ -128,3 +128,9 @@ dmypy.json
 # Pyre type checker
 .pyre/
 /data.h5
+
+#eosvc managed
+model/framework/fit/*
+!model/framework/fit/training_data/
+model/framework/fit/training_data/*
+!model/framework/fit/training_data/training_data.json

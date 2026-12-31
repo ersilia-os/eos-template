@@ -53,10 +53,18 @@ Full rule: [Checkpoints and storage](https://ersilia.gitbook.io/ersilia-book/ers
 
 - Weights the model loads at inference live in `model/checkpoints/`, never in `model/framework/code/`. The model must not download weights at run time (Hugging Face, Google Drive, Zenodo…): download once, place them in `model/checkpoints/`, load from there.
 - `model/checkpoints/` is committed to git if every file is under 100 MiB (104,857,600 bytes, GitHub's limit). Check with `find model/checkpoints -type f -size +104857599c`; any output means the whole folder goes to `eosvc`.
-- `model/framework/fit/` always goes to [`eosvc`](https://github.com/ersilia-os/eosvc), whatever its size. Every model, even one without a training step, has a training-data record in `model/framework/fit/training_data/`, so always list `fit` in `access.json` and `.gitignore`. The `/model-incorporation-code` skill builds, checks and uploads the record.
-- To store a folder with `eosvc`: list it in `access.json` (e.g. `{"checkpoints": "public", "fit": "public"}`), add it under a `#eosvc managed` block in `.gitignore` (`model/checkpoints/*`, `model/framework/fit/*`), and run `eosvc upload --path checkpoints` / `--path fit/training_data` (same for `fit/src` and `fit/data` if there is training code). List `checkpoints` only if it goes to `eosvc`. Never `--path .`, which uploads both folders. Leaving a folder out of `access.json` does not protect it: eosvc treats a missing key as public, and CI runs `eosvc download --path .` whenever `access.json` exists.
+- `model/framework/fit/` always goes to [`eosvc`](https://github.com/ersilia-os/eosvc), whatever its size, except one file: the training-data record `model/framework/fit/training_data/training_data.json`, which stays in git. Every model, even one without a training step, has this record, so always list `fit` in `access.json`. Its data files (`training_data/data/`) and a one-sentence `training_data/README.md` that points to the record go to eosvc. The record is described in [Training data](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/model-contribution/model-template#training-data) in the Ersilia Book; the `/model-incorporation-code` skill writes and checks it and uploads its data files.
+- `.gitignore` already ends with the `#eosvc managed` block that does this. Keep it last, keep its lines as they are, and do not add other `fit` lines: `model/framework/fit/` anywhere, or `model/framework/fit/*` after the block, hides the record again, because git cannot bring back a file inside an ignored folder. If `model/checkpoints/` goes to eosvc, add `model/checkpoints/*` right under `#eosvc managed`.
+  ```
+  #eosvc managed
+  model/framework/fit/*
+  !model/framework/fit/training_data/
+  model/framework/fit/training_data/*
+  !model/framework/fit/training_data/training_data.json
+  ```
+- To store a folder with `eosvc`: list it in `access.json` (e.g. `{"checkpoints": "public", "fit": "public"}`) and upload one path at a time: `eosvc upload --path checkpoints`, `--path fit/training_data/README.md`, `--path fit/training_data/data` when there are data files, and `--path fit/src` / `--path fit/data` if there is training code. List `checkpoints` only if it goes to `eosvc`. Never upload `training_data.json`, so never `--path .`, `--path fit` or `--path fit/training_data`: eosvc uploads every file under the path, and the record lives only in git. Leaving a folder out of `access.json` does not protect it: eosvc treats a missing key as public.
 - No Git LFS: no `.gitattributes` LFS rules, no `mock.csv`/`mock.txt`.
-- Never keep a folder in both git and S3: when `access.json` exists, CI downloads the S3 copy over the git one. If a folder was committed before moving it to eosvc, untrack it with `git rm -r --cached model/checkpoints` (or `model/framework/fit`).
+- Never keep a file in both git and S3: `eosvc download` writes the S3 copy over the git one, and CI downloads `model/checkpoints` when `access.json` lists it. If a folder was committed before moving it to eosvc, untrack it with `git rm -r --cached model/checkpoints` (or `git rm -r --cached model/framework/fit`, then `git add model/framework/fit/training_data/training_data.json` to keep the record).
 - `access.json` controls public vs. private — public by default. Only change on explicit user request.
 
 ## Versioning
@@ -66,7 +74,7 @@ Models follow [semantic versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`) 
 - **MAJOR** (`semver:major`) — checkpoints change; output columns added, removed, renamed, reordered or retyped; inputs that returned a value now return empty; values for valid inputs change beyond 1e-4 (whatever the cause); for generators, a new sampling method, model or selection criteria.
 - **MINOR** (`semver:minor`) — code, dependency or image changes with the same columns and outputs within 1e-4: dependency updates and the rebuilds they need, speed-ups, smaller images, a GPU option (GPU outputs may differ slightly; report the difference), fixes where failing inputs now return a result, the same weights in another file format, moving checkpoints into `model/checkpoints/`. Moving checkpoints between Git and eosvc is also MINOR, even with identical files: check every sha256 and say so in the pull request.
 - **PATCH** (`semver:patch`) — no change to code, dependencies, checkpoints or outputs: metadata (`metadata.yml`), `README.md`, `LICENSE`, `access.json`, or `run_columns.csv` descriptions or direction.
-- **No release** (`no-release`) — only `.github/`, `.gitignore`, `.gitattributes`, `CLAUDE.md` or `AGENTS.md` change.
+- **No release** (`no-release`) — only `.github/`, `.gitignore`, `.gitattributes`, `CLAUDE.md`, `AGENTS.md` or the training data record (`model/framework/fit/training_data/training_data.json`) change.
 
 The **Check version label** check fails if the label is missing, if there is more than one, or if it is lower than the minimum it detects from the changes. Never put a CI-skip token such as `[skip ci]` in a commit message of a pull request: the checks would not run.
 
