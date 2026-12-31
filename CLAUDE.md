@@ -74,7 +74,7 @@ Models follow [semantic versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`) 
 - **MAJOR** (`semver:major`) — checkpoints change; output columns added, removed, renamed, reordered or retyped; inputs that returned a value now return empty; values for valid inputs change beyond 1e-4 (whatever the cause); for generators, a new sampling method, model or selection criteria.
 - **MINOR** (`semver:minor`) — code, dependency or image changes with the same columns and outputs within 1e-4: dependency updates and the rebuilds they need, speed-ups, smaller images, a GPU option (GPU outputs may differ slightly; report the difference), fixes where failing inputs now return a result, the same weights in another file format, moving checkpoints into `model/checkpoints/`. Moving checkpoints between Git and eosvc is also MINOR, even with identical files: check every sha256 and say so in the pull request.
 - **PATCH** (`semver:patch`) — no change to code, dependencies, checkpoints or outputs: metadata (`metadata.yml`), `README.md`, `LICENSE`, `access.json`, or `run_columns.csv` descriptions or direction.
-- **No release** (`no-release`) — only `.github/`, `.gitignore`, `.gitattributes`, `CLAUDE.md` or `AGENTS.md` change.
+- **No release** (`no-release`) — only `.github/`, `.gitignore`, `.gitattributes`, `CLAUDE.md`, `AGENTS.md` or the training data record (`model/framework/fit/training_data/training_data.json`) change.
 
 The **Check version label** check fails if the label is missing, if there is more than one, or if it is lower than the minimum it detects from the changes. Never put a CI-skip token such as `[skip ci]` in a commit message of a pull request: the checks would not run.
 
